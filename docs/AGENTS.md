@@ -1,6 +1,6 @@
 # Game Save Backup Tool — Agent Manual
 
-**Version:** aligns with `agentDocumentation.notebookVersion` from `gsbt help --ai` (currently 2026-11-24.1)
+**Version:** aligns with `agentDocumentation.notebookVersion` from `gsbt help --ai` (currently 2026-11-27.2)
 
 **Audience:** AI agents and automation (Cursor, Codex, Claude Code, Antigravity, scripts).  
 **Humans:** use `gsbt help` or `gsbt gui`.
@@ -211,6 +211,8 @@ If the user names a folder that is **not** in `gsbt list --ai`, search the list 
 
 **Migrate flags:** `--source`, `--dry-run`, `--yes`, `--smart-match`, `--skip-existing`, `--replace-all`.
 
+The desktop app runs scheduled backups while open or in the tray. Read the schedule and its weekdays with `gsbt settings schedule show --ai`. Use `gsbt settings schedule mon,wed,fri 18:30 --ai` for selected days or `gsbt settings schedule daily 18:30 --ai` for every day. Times are local. An optional start date uses `yyyy-MM-dd`. The older `weekly` form accepts that date and repeats on its weekday. Use `gsbt settings schedule off --ai` to disable it.
+
 **Catalog import:** default merge; `--replace` overwrites entire catalog (needs user approval).
 
 ---
@@ -290,3 +292,31 @@ GSBT is optimized for **game saves** but supports **any user-selected folder** v
 
 - **User-facing agent text:** edit this file, copy to `GSBT_AGENT.md` beside it, rebuild CLI so install `docs\AGENTS.md` updates.
 - **Embedded runtime facts:** edit `src/GSBT.Cli/AgentKnowledge/gsbt-agent-notebook.json` and bump `notebookVersion`.
+
+## Offline save detection and corrections
+
+Save-tagged data is always included. Configuration and screenshots default off; enable them through Backup content settings. Known disabled optional paths inside save folders are excluded. Data marked as both save and configuration remains mandatory.
+
+GOG base-game IDs and verified aliases take precedence over display-title guessing. Multiple save locations appear as complementary catalog rows; selecting one for backup or compression includes its manifest components. Restore each component through its own preview. The list --ai result includes manifestGame, saveSource, saveFilePatterns, scanOutcome, and pathAttempts for diagnosis.
+
+If the local list still misses a save:
+
+1. Run gsbt discover "Game Name" --ai with the exact catalog name.
+2. Ask the player to make a manual save, then run the returned --finish command.
+3. Inspect the changed-file candidates and obtain any missing authorization for the exact folder.
+4. Run gsbt catalog save-path "Game Name" "C:\\verified\\save-folder" --ai to retain the correction across scans.
+
+Discovery stays offline, scans bounded game-specific folders, and never registers guesses. Local .ludusavi.yaml files can supplement the primary data. Selected-file snapshots include .gsbt-save-selection.json; restore/migrate preserves other target files by merging. Use this GSBT version or newer for these snapshots; older versions do not understand that protection.
+
+### Optional backup content
+
+The Backup tab shows Save files checked and disabled, plus editable Screenshots and Configuration files checkboxes. Both optional categories default off. Saving a changed choice refreshes detected locations. Existing backups are retained; the choice applies to new backups. Custom folders and manual overrides keep their explicitly selected scope.
+
+CLI equivalents:
+
+    gsbt settings content show --ai
+    gsbt settings content set screenshots on --ai
+    gsbt settings content set config off --ai
+    gsbt scan --full --ai
+
+Read status.backup.content or settings.values for the current selection. CLI changes require a full scan before backup; stale content profiles are blocked. Screenshot discovery uses the active Steam account's exact app-ID screenshot folder and explicitly tagged secondary manifests. The primary upstream schema currently defines save/config tags, so screenshot coverage does not come from the primary list alone. Unlisted game-specific photo modes are not guessed automatically.
