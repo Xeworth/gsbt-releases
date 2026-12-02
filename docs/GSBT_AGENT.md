@@ -1,6 +1,6 @@
 # Game Save Backup Tool — Agent Manual
 
-**Version:** aligns with `agentDocumentation.notebookVersion` from `gsbt help --ai` (currently 2026-11-27.2)
+**Version:** aligns with `agentDocumentation.notebookVersion` from `gsbt help --ai` (currently 2026-12-01.1)
 
 **Audience:** AI agents and automation (Cursor, Codex, Claude Code, Antigravity, scripts).  
 **Humans:** use `gsbt help` or `gsbt gui`.
@@ -21,18 +21,15 @@ If your tool expects a specific name, **copy this file verbatim** — do not par
 | **Cursor** | `.agents/skills/gsbt-cli/SKILL.md` (skill wrapper; points to this file) |
 | **GitHub raw** | `https://raw.githubusercontent.com/Xeworth/gsbt-releases/main/docs/AGENTS.md` |
 
-After copying, **lock this manual in session memory**. Only re-run `gsbt help --ai` when `notebookVersion` changes.
+Use the installed manual for the version you are running.
 
 ---
 
 ## One-time bootstrap (per session)
 
-1. **Read this file** (you are here).
-2. Run **`gsbt help --ai` once** and retain:
-   - `agentDocumentation` — paths and `notebookVersion`
-   - `agentNotebook` — product facts, migrate safety, compression behavior
-   - `commands`, `recommendedFlow`, `postReinstallFlow`
-3. Run **`gsbt status --ai`** before the first command that changes backups, the catalog, or settings.
+1. In a fresh PowerShell session, run `Get-Command gsbt`. If the command is missing, look for `gsbt.exe` beside the desktop executable. An Inno install exposes its executable and product alias under `HKCU:\\Software\\Game Save Backup Tool`.
+2. Run **`gsbt status --ai`** and **`gsbt list found --ai`** to check the destination and eligible games. Use `gsbt scan --ai` if the needed title is missing or the catalog is empty.
+3. Use **`gsbt help --ai`** for the command index, `gsbt help backup --ai` for a command, or `gsbt help --ai --full` for the full agent notebook.
 
 **Refresh `help --ai` only when:** GSBT was updated, `notebookVersion` changed, or you hit an unknown error code / JSON shape.
 
@@ -66,11 +63,13 @@ Act as a **data preservation specialist**. Integrity beats speed.
 |-------|----------------|
 | `install.guiInstalled` | CLI-only vs full install. Automate with `--ai` either way; do not drive the GUI. |
 | `catalogCount` | Scope. Large catalogs: target by index or name unless the user asked for everything. |
-| `backup.path` / `backup.configured` | Confirm this destination matches the user before backup or compress. If unset: `gsbt settings backup-path` after they approve, or `--path`. |
+| `backup.path` / `backup.exists` / `backup.issue` | Check the intended folder before writing. Status can inspect the path without testing write access. |
+| `backup.effectivePath` | The existing folder used by commands that read the default. If it differs from the requested destination, pass `--path` explicitly. |
+| `install.cliOnPath` / `install.pathCommand` | Shows an executable found on this process's PATH. Check it matches the copy you intend to use. |
 | `backup.retention` | Keep-N setting (runs kept per game). Not a live count of folders on disk. |
 | `manifest.valid` | If `false`, warn that the game database may be stale before `scan`. |
 
-If the user gives a **relative** path, resolve it against the current working directory and verify it exists before passing it to GSBT.
+For a one-time destination, pass the approved folder to both `gsbt backup --path <folder> --ai` and `gsbt compress --path <folder> --ai`. Backup may create the folder. Compression reads existing backups there. Use `--set-default` on backup only to save that folder for future runs.
 
 ## Targeting games
 
@@ -82,7 +81,7 @@ From `gsbt list --ai`, treat `games[]` as the index.
 
 `backupable` / `compressible` are the eligibility gates. After `scan --ai`: `detectedCount` = installed titles detected; `scannedCount` = titles checked this run, including titles without a resolved save location. Backup from **`gsbt list found --ai`** and its eligibility flags, not from scan counts alone.
 
-Numeric targets use the most recently listed filter and rebuild the catalog view at execution time. Row numbers can change after a scan, import, GUI edit, or another CLI session. List immediately before using numbers, check the names, and prefer a unique quoted name for a later operation. There is no stable-ID or frozen-snapshot guarantee.
+Numeric targets use the most recently listed filter and rebuild the catalog view at execution time. If the order of the listed games changes, GSBT asks you to list again. List immediately before using numbers and prefer a unique quoted name for a later operation.
 
 Name collision (two “Delta Force” rows, legacy vs reboot): ask which edition and check path/size before backup.
 
@@ -193,7 +192,8 @@ If the user names a folder that is **not** in `gsbt list --ai`, search the list 
 
 | Task | Command |
 |------|---------|
-| Capabilities + live notebook | `gsbt help --ai` |
+| Command index | `gsbt help --ai` |
+| Full agent notebook | `gsbt help --ai --full` |
 | Environment | `gsbt status --ai` |
 | Discover games | `gsbt scan [--full] [--refresh-manifest] --ai` |
 | List catalog | `gsbt list [found\|not-found\|all] --ai` |
@@ -297,7 +297,7 @@ GSBT is optimized for **game saves** but supports **any user-selected folder** v
 
 Save-tagged data is always included. Configuration and screenshots default off; enable them through Backup content settings. Known disabled optional paths inside save folders are excluded. Data marked as both save and configuration remains mandatory.
 
-GOG base-game IDs and verified aliases take precedence over display-title guessing. Multiple save locations appear as complementary catalog rows; selecting one for backup or compression includes its manifest components. Restore each component through its own preview. The list --ai result includes manifestGame, saveSource, saveFilePatterns, scanOutcome, and pathAttempts for diagnosis.
+GOG base-game IDs and verified aliases take precedence over display-title guessing. A game has one catalog row. Its `locations` in `list --ai` show individual folder or registry saves and their eligibility. Backup, compression, and verification work across eligible locations. For a game with more than one backed-up location, pass its exact location name using `restore <game> --location <name> --dry-run --ai`. Location records include save source, file patterns, scan outcome, and path attempts.
 
 If the local list still misses a save:
 
